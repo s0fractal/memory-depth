@@ -1,0 +1,16 @@
+[package]
+name = "memory-depth"
+version = "0.1.0"
+edition = "2021"
+publish = false
+description = "How deep should an agent's memory be? The dialogue's formulas, checked, and a controller that measures instead"
+
+[workspace]
+members = ["dialogue"]
+
+[dependencies]
+
+[dev-dependencies]
+dialogue = { path = "dialogue" }
+ciborium = "0.2"
+serde_json = "1.0"

@@ -1,0 +1,9 @@
+[package]
+name = "dialogue"
+version = "0.0.0"
+edition = "2021"
+publish = false
+description = "The Rust code printed in the dialogue, kept as it was: the subject under test, not a library"
+
+[dependencies]
+serde = { version = "1.0", features = ["derive"] }
