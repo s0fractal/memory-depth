@@ -1,0 +1,17 @@
+{
+ "attest": "5f3f214840c8827e36ec23ed1a9ad00952866c6375de2c491fdee01ea1fa2c43",
+ "verdict": "witnessed",
+ "witness": {
+  "source": "GET repos/s0fractal/memory-depth/activity",
+  "push": "9cc6b99d4bafb94d1979dc71c4e1fbeacb9fbf8b",
+  "timestamp": "2027-01-01T15:53:00Z",
+  "holds": "9cc6b99d4bafb94d1979dc71c4e1fbeacb9fbf8b"
+ },
+ "beacon": {
+  "chain": "52db9ba70e0cc0f6eaf7803dd07447a1f5477735fd3f661792ba94600c84e971",
+  "round": 35338472,
+  "time": 1798818780,
+  "randomness": "5c712cb87eea069fb3d6bede302d6dcaad4d43891879951151ab49029494d6ae",
+  "signature": "a49560fd69de330c3be3ad581cfbdb81412faa5f8fb3987e5f8b1abec4676e5daa1e87959ff8a54a010b1f2973785627"
+ }
+}
