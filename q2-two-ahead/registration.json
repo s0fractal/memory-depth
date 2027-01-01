@@ -1,0 +1,79 @@
+{
+ "question": "q1 found that the controller of src/lib.rs, which tries only the neighbouring depth, stops too early on single texts, and that looking two depths ahead would lose far less if looking were free. It is not free: every trial is lived through and paid for. Does looking two ahead still help the controller when its trials are paid? The windows are new: code files q1 did not read, and stretches of the commit logs that share no token with q1's. Docs are left out because q1 used nearly every document long enough. 'now' is window 16, shift 500, rest 16 (the settings the controller is tested with); 'calm' is window 64, shift 2000, rest 64. The streams are steady and made by drawing a window's 32 measured tokens, so this says nothing about how fast either controller follows a change.",
+ "design": {
+  "model": {
+   "name": "llama3.1:8b (ollama, Q4_K_M)",
+   "path": "~/.ollama/models/blobs/sha256-667b0c1932bc6ffc593ed1d03f895bf2dc8dc6df21db3042284a6f4416b06a29",
+   "sha256": "667b0c1932bc6ffc593ed1d03f895bf2dc8dc6df21db3042284a6f4416b06a29"
+  },
+  "corpora": [
+   "code",
+   "log",
+   "random"
+  ],
+  "endings": {
+   "code": [
+    ".py",
+    ".rs",
+    ".ts"
+   ]
+  },
+  "skip": [
+   "archive/",
+   "vendor/",
+   "node_modules/"
+  ],
+  "windows": {
+   "code": 24,
+   "log": 24,
+   "random": 8
+  },
+  "repositories": {
+   "warrant": "bd67975c07edabe56e8ce81df43978bee80653d8",
+   "interdict-mesh": "19f5eaf04aa55c6d7a6424333cefbe514e5dbb28",
+   "sigma-glyph": "0eec3036805d01053541cf94fed1e37f6bebfdef",
+   "myc": "27310986adbc5e5aea0a820af316e1652ea16bf8",
+   "primitives": "adf3f488dddf1b683ffec129933ddb76cefd0ccc"
+  },
+  "engine": "llama-cpp-python 0.3.38, numpy 2.6.0, Metal, Apple M4 Pro",
+  "depths": [
+   16,
+   32,
+   64,
+   128,
+   256,
+   512,
+   1024,
+   2048,
+   4096,
+   8192
+  ],
+  "targets": 32,
+  "exclude": {
+   "path": "q1-real-streams/results/data.json",
+   "sha256": "75eb7abcf898a6d09c7b93e1d29f89a76c88b69bc32064ee418b00fddabd5d5d"
+  },
+  "calibration": "q2-two-ahead/calibration/data.json: the code, log and control windows of q1 and of its calibration. The settings 'calm' and the thresholds were chosen on them."
+ },
+ "runner_path": "q2-two-ahead/run.py",
+ "analysis_path": "q2-two-ahead/analyze.py",
+ "seeds": "run.py's SEED is '<registration id>:<beacon randomness>'; each corpus draws from random.Random(int(sha256('<SEED>:<corpus>').hexdigest()[:16], 16)).",
+ "beacon": "drand quicknet (chain 52db9ba70e0cc0f6eaf7803dd07447a1f5477735fd3f661792ba94600c84e971): the first round dated at or after the earliest push GitHub shows (GET repos/s0fractal/memory-depth/activity) that holds the commit adding q2-two-ahead/registration.lock.json.",
+ "hypotheses": [
+  {
+   "hypothesis": "H1",
+   "statement": "Looking two ahead, with nothing else changed, lowers the loss (now-2 against now-1). This is the fix proposed after q1. Calibration is against it: +0.17 [0.13, 0.21], because on real text the noise of a 16-step window keeps restarting the trials, and longer trials cost more. Expected: contradicted.",
+   "rule": "Difference of the mean loss (bits per step against the best fixed depth, 8192 steps from a fresh start, over the prices on a grid of 16 from 10^-6 to 10^-1 per token at which that depth is neither first nor last), code and log weighing the same; 95% percentile interval, 4000 draws of files for code and of windows for the log. Supported when the interval lies below 0, contradicted when above, else inconclusive. Inconclusive by rule if the control fails: on random letters the mean gain from 1024 to 8192 tokens must be below 0.05 bits, and the calm controller looking two ahead must not lose 0.05 bits or more against the present one."
+  },
+  {
+   "hypothesis": "H2",
+   "statement": "With calm measurement, looking two ahead lowers the loss (calm-2 against calm-1). Calibration: -0.16 [-0.28, -0.06]. Expected: supported.",
+   "rule": "Difference of the mean loss (bits per step against the best fixed depth, 8192 steps from a fresh start, over the prices on a grid of 16 from 10^-6 to 10^-1 per token at which that depth is neither first nor last), code and log weighing the same; 95% percentile interval, 4000 draws of files for code and of windows for the log. Supported when the interval lies below 0, contradicted when above, else inconclusive. Inconclusive by rule if the control fails: on random letters the mean gain from 1024 to 8192 tokens must be below 0.05 bits, and the calm controller looking two ahead must not lose 0.05 bits or more against the present one."
+  },
+  {
+   "hypothesis": "H3",
+   "statement": "Both changes together beat the controller as it is (calm-2 against now-1). Calibration: -0.12 [-0.17, -0.05]. Expected: supported. Decision fixed here: src/lib.rs learns to look two ahead only if H2 and H3 are both supported; otherwise it stays as it is.",
+   "rule": "Difference of the mean loss (bits per step against the best fixed depth, 8192 steps from a fresh start, over the prices on a grid of 16 from 10^-6 to 10^-1 per token at which that depth is neither first nor last), code and log weighing the same; 95% percentile interval, 4000 draws of files for code and of windows for the log. Supported when the interval lies below 0, contradicted when above, else inconclusive. Inconclusive by rule if the control fails: on random letters the mean gain from 1024 to 8192 tokens must be below 0.05 bits, and the calm controller looking two ahead must not lose 0.05 bits or more against the present one."
+  }
+ ]
+}

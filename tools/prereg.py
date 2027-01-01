@@ -164,11 +164,12 @@ def main(cmd, *a):
             print(h, body["verdict"], warrant("attest", c, "--body", json.dumps(body), who=who)["record"])
     elif cmd == "status":
         rep = json.loads(sh("warrant", "assess", "--store", str(STORE)))
-        for i, b in records():
+        where = {i: b["runner_path"].split("/")[0] for i, b in records() if "runner_path" in b}
+        for i, b in sorted(records(), key=lambda x: (where.get(x[1].get("registration"), ""), x[1].get("hypothesis", ""))):
             l = rep["lineages"].get(i)
             if l and "hypothesis" in b:
                 v = rep["versions"][l["leaf"]]
-                print(f"{b['hypothesis']}  {l['state']:<13} {l['reliance']:<12} guard {v.get('guard')}  {json.dumps(v.get('waiting') or '')}")
+                print(f"{where[b['registration']]} {b['hypothesis']}  {l['state']:<13} {l['reliance']:<12} guard {v.get('guard')}  {json.dumps(v.get('waiting') or '')}")
         print("problems:", rep.get("problems"))
     else:
         sys.exit(__doc__)

@@ -1,0 +1,12 @@
+{
+ "registration": "6aeaa0bdb89c9f50eff583f7d3b9c628db07e7f5461f98df1a017ce7fa024803",
+ "runner": "b1ca971009c1faff87b8d50bcbf95ecc763619711bf5881cec1ec11abbd09702",
+ "analysis": "c6c9f0eed0ed07c55a3d1ae04e71804343ef86c93b084a078fca62de3a9bf7ab",
+ "runner_path": "q2-two-ahead/run.py",
+ "analysis_path": "q2-two-ahead/analyze.py",
+ "predictions": {
+  "H1": "90ae02f7bb756d166421875b85f5a2d3c413eb6829f255eabb8eb072515d0d4d",
+  "H2": "65ba7d81004768f735ab75dd62fbbd505b9707db3ee1d31a9b97b6199b907596",
+  "H3": "8298a4e11c92543430071382d9edeb1cdf928540e947d8c937be4fef8750be28"
+ }
+}
