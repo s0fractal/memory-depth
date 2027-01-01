@@ -1,0 +1,12 @@
+{
+ "registration": "c24d308c2fd47c1ae83e44b18310ca7742cf70a47824801f3e7d3289696869d5",
+ "runner": "2c13bfa8efe14d6ee707e84340547c45269db96adae8e5c339c8da735f08b9a3",
+ "analysis": "50f78b07b3dd062d2b66fabefd2a8f005bb75ba4476cac1e2ea31b8b8392d176",
+ "runner_path": "q3-fixed-depth/run.py",
+ "analysis_path": "q3-fixed-depth/analyze.py",
+ "predictions": {
+  "H1": "3e80411eb5e816e20f94dbbba31adf7c6f21f2dfd7fa0e9cddd148a54d24716a",
+  "H2": "d0b4ef55b9fd52fb522e210825f7a080c5228860f01452793fafe4ef66e5d683",
+  "H3": "e37f6d7e30c9041e6e3604e39d9c15c60b3a35f9ee5e340c64c0f0e6b6d0ed00"
+ }
+}

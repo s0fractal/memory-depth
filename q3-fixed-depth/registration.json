@@ -1,0 +1,94 @@
+{
+ "question": "Is a controller worth having? q1 and q2 compared controllers with each other and with the best depth in hindsight, never with the plain alternative: measure once, fix one depth per price, try nothing. Here both read continuous real text that changes by itself, 4096 tokens in a row, from four sources no earlier run has read; three of them (Creusot, the Python library, the crate regex-automata) are not ours. The fixed depth comes from the mean curve of q1 and q2 and is frozen in analyze.py.",
+ "design": {
+  "model": {
+   "name": "llama3.1:8b (ollama, Q4_K_M)",
+   "path": "~/.ollama/models/blobs/sha256-667b0c1932bc6ffc593ed1d03f895bf2dc8dc6df21db3042284a6f4416b06a29",
+   "sha256": "667b0c1932bc6ffc593ed1d03f895bf2dc8dc6df21db3042284a6f4416b06a29"
+  },
+  "sources": [
+   {
+    "name": "time-lab",
+    "root": "~/Projects/time-lab",
+    "commit": "a0bbe7c1ec6894c31dbe7a003bc89dd5bb097393",
+    "endings": [
+     ".md",
+     ".py"
+    ],
+    "skip": [
+     "/target/",
+     "/vendor/",
+     "/node_modules/"
+    ],
+    "sha256": "4fba9c4aa70e5b74dd511e2d44ac1d648d9b0dac4ed711ec6b236bb6f13b4d56"
+   },
+   {
+    "name": "creusot",
+    "root": "~/Projects/creusot",
+    "commit": "cc8b768faec7473a6036f7b958b9e7ab32ec3e6b",
+    "endings": [
+     ".rs",
+     ".md"
+    ],
+    "skip": [
+     "/target/",
+     "/vendor/",
+     "/node_modules/"
+    ],
+    "sha256": "a1d55d2a1621dce86be0fd75e5fb9d4b0e227efa5c048a027c59f48536ee401d"
+   },
+   {
+    "name": "python-3.15.3-stdlib",
+    "root": "/opt/homebrew/Cellar/python@3.15/3.15.3/Frameworks/Python.framework/Versions/3.15/lib/python3.15",
+    "endings": [
+     ".py"
+    ],
+    "skip": [
+     "/test/",
+     "/site-packages/",
+     "/__pycache__/",
+     "/idlelib/",
+     "/config-",
+     "/_sysconfigdata",
+     "/sitecustomize"
+    ],
+    "sha256": "cd22b05558981712fd7fe0d6b7b260e678851fe7d2c021f9b4825fff77239931"
+   },
+   {
+    "name": "regex-automata-0.4.18",
+    "root": "~/.cargo/registry/src/index.crates.io-1949cf8c6b5b557f/regex-automata-0.4.18",
+    "endings": [
+     ".rs",
+     ".md"
+    ],
+    "skip": [],
+    "sha256": "e5c2c396b8fadc772d321d03a6c15239101168a2fbc307cd1afb4abf58ca5d2a"
+   }
+  ],
+  "streams": 8,
+  "steps": 4096,
+  "calibration": "The windows of q1, its calibration, and q2. Exploration on them, switching between windows every 256 to 16384 steps: the fixed depth lost 0.01 to 0.19 bits against the best fixed depth in hindsight, the controllers 0.17 to 0.61. Those windows gave both the curve and the expectation, so only the new text can test it.",
+  "limits": "Two stretches of one source are not fully independent; eight streams from four sources are few. The model has probably seen the Python library and the crate in training. At depth N a token sees up to N + N/8 tokens, here N/16 more than at calibration; every arm gains from it alike."
+ },
+ "runner_path": "q3-fixed-depth/run.py",
+ "analysis_path": "q3-fixed-depth/analyze.py",
+ "seeds": "run.py's SEED is '<registration id>:<beacon randomness>'; each source draws from random.Random(int(sha256('<SEED>:<source>').hexdigest()[:16], 16)).",
+ "beacon": "drand quicknet (chain 52db9ba70e0cc0f6eaf7803dd07447a1f5477735fd3f661792ba94600c84e971): the first round dated at or after the earliest push GitHub shows (GET repos/s0fractal/memory-depth/activity) that holds the commit adding q3-fixed-depth/registration.lock.json.",
+ "hypotheses": [
+  {
+   "hypothesis": "H1",
+   "statement": "The fixed depth costs less than the controller of src/lib.rs with its measured settings, started at the shallowest level as it is. Expected: supported.",
+   "rule": "Mean over eight streams, each averaged over ten prices (those of a grid of 16 from 10^-6 to 10^-1 bits per token at which the calibrated choice is neither the first nor the last depth); 95% t interval with 7 degrees of freedom. Bits per step of the controller minus those of the fixed depth. Supported when the interval lies above 0, contradicted when below, else inconclusive. Inconclusive by rule if reading 8192 tokens instead of 16 gains 0.3 bits or less on average, since then the texts hold nothing to adapt to."
+  },
+  {
+   "hypothesis": "H2",
+   "statement": "The fixed depth costs less than the same controller started at that fixed depth, so that it has nothing to learn and only its trials to pay for. Expected: supported. Decision fixed here: if H1 and H2 are both supported, the README and src/lib.rs say that one measured fixed depth is the first choice, and the library gains the function that picks it; the controller stays for streams whose curve is not known. Otherwise nothing of that is done.",
+   "rule": "Mean over eight streams, each averaged over ten prices (those of a grid of 16 from 10^-6 to 10^-1 bits per token at which the calibrated choice is neither the first nor the last depth); 95% t interval with 7 degrees of freedom. Bits per step of the controller minus those of the fixed depth. Supported when the interval lies above 0, contradicted when below, else inconclusive. Inconclusive by rule if reading 8192 tokens instead of 16 gains 0.3 bits or less on average, since then the texts hold nothing to adapt to."
+  },
+  {
+   "hypothesis": "H3",
+   "statement": "The depth fixed on other texts carries over: it loses less than 0.15 bits per step against the best fixed depth chosen in hindsight for each stream. Expected: supported, the least certain of the three.",
+   "rule": "Mean over eight streams, each averaged over ten prices (those of a grid of 16 from 10^-6 to 10^-1 bits per token at which the calibrated choice is neither the first nor the last depth); 95% t interval with 7 degrees of freedom. Bits per step of the fixed depth minus those of the best one in hindsight. Supported when the interval lies below 0.15, contradicted when above, else inconclusive. Inconclusive by rule if reading 8192 tokens instead of 16 gains 0.3 bits or less on average, since then the texts hold nothing to adapt to."
+  }
+ ]
+}
