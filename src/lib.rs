@@ -12,6 +12,11 @@
 //! compares the two totals, and stays where the total is smaller. On noise a deeper level removes nothing and costs
 //! more, so it is not kept: there is no noise detector because there is nothing left for it to detect.
 //!
+//! Ask first whether you need it. On continuous real text one fixed depth, picked once from the mean curve of other texts
+//! ([`cheapest`]), cost less than this controller, even when the controller started at that depth: what it gains by
+//! adapting is less than what its trials cost (q3-fixed-depth). Measure a curve, fix the depth, and keep the controller
+//! for a stream whose curve you cannot measure.
+//!
 //! On real text the gain from depth comes in steps, so one neighbour is not always enough to see it: a trial may go on to
 //! the level after (`reach`). Trials are paid for, and a longer one only pays when windows are long enough to be quiet;
 //! both were measured before this was written (q2-two-ahead). [`Config::measured`] holds the settings that were.
@@ -21,6 +26,15 @@
 //!
 //! What a passed check does not say: that the inputs were what the agent really saw. That is for whoever signs them.
 #![forbid(unsafe_code)]
+
+/// The depth with the smallest total, given the mean surprisal measured at each depth and the price of each, in millibits
+/// per step; the shallowest of equals. None when there are no depths or the lists differ in length.
+pub fn cheapest(bits: &[u32], cost: &[u32]) -> Option<usize> {
+    if bits.len() != cost.len() {
+        return None;
+    }
+    (0..bits.len()).min_by_key(|&l| u64::from(bits[l]) + u64::from(cost[l]))
+}
 
 /// Costs and surprisals are in millibits per step.
 #[derive(Debug, Clone, PartialEq, Eq)]

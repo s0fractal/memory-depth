@@ -1,5 +1,5 @@
 //! The controller that measures instead of assuming.
-use memory_depth::{check, replay, Config, Controller, Kind, Refusal, Verdict};
+use memory_depth::{cheapest, check, replay, Config, Controller, Kind, Refusal, Verdict};
 
 const TOP: usize = 6;
 
@@ -300,4 +300,19 @@ fn c12_a_failed_trial_goes_two_levels_and_returns() {
     assert_eq!(short, [(Kind::Try, 0, 1), (Kind::Try, 1, 2), (Kind::Return, 2, 0)]);
     assert!(d[0].away == 0 && d[1].away > 0 && d[2].away > d[1].away && d[1].home == d[0].home);
     assert_eq!(check(&cfg(), &inputs, &d), Verdict::Follows);
+}
+
+/// C14: the fixed depth of q3, from the curve frozen in q3-fixed-depth/analyze.py, at every price it was measured at.
+#[test]
+fn c14_the_cheapest_fixed_depth() {
+    let curve = [7318, 6451, 5642, 5127, 4464, 3978, 3653, 3434, 3235, 3098];
+    let tokens = |exp: f64| {
+        let cost: Vec<u32> = (0..10).map(|k| (1000.0 * 10f64.powf(exp) * f64::from(16 << k)).round() as u32).collect();
+        16 << cheapest(&curve, &cost).unwrap()
+    };
+    let picked: Vec<i32> = (5..15).map(|k| tokens(-6.0 + f64::from(k) / 3.0)).collect();
+    assert_eq!(picked, [4096, 2048, 1024, 1024, 512, 256, 256, 64, 64, 32]);
+    assert_eq!(cheapest(&[5, 4, 3], &[0, 1, 2]), Some(0));
+    assert_eq!(cheapest(&[u32::MAX, 1], &[u32::MAX, 2]), Some(1));
+    assert_eq!((cheapest(&[], &[]), cheapest(&[1], &[1, 2])), (None, None));
 }
