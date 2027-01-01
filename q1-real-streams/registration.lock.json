@@ -1,0 +1,13 @@
+{
+ "registration": "0cb394b9d712f195d30a5b71fc8d07c0f471e1c74643b4622bd869014f50c74d",
+ "runner": "43652841aafde53fbf21d200887e8be3506722e855f4aeaa3df38b61523d4ffc",
+ "analysis": "8bd582ec1421f539bc135d2901d42c364b6574ad7f40af11840c27e6bf166c3c",
+ "runner_path": "q1-real-streams/run.py",
+ "analysis_path": "q1-real-streams/analyze.py",
+ "predictions": {
+  "H1": "6ca9e9bdf4ef3e9098008e8c5937082a05ea2621bde60d39b6f19d603fd7bf93",
+  "H2": "7c2c2916252f751dcc474d138e913718fb43516e01580a771a257bcc072a57c4",
+  "H3": "7cf896c95e692b1d034681fc08f90fd1b0774d141eba416071bad39b7d3332b1",
+  "H4": "104ff5e23edfcb264662ef425ac5945da47808b2d75b634ac89128fae819d2cd"
+ }
+}

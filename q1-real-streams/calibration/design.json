@@ -1,0 +1,38 @@
+{
+ "model": {
+  "name": "llama3.1:8b (ollama, Q4_K_M)",
+  "path": "~/.ollama/models/blobs/sha256-667b0c1932bc6ffc593ed1d03f895bf2dc8dc6df21db3042284a6f4416b06a29",
+  "sha256": "667b0c1932bc6ffc593ed1d03f895bf2dc8dc6df21db3042284a6f4416b06a29"
+ },
+ "corpora": [
+  "docs",
+  "code",
+  "log",
+  "random"
+ ],
+ "endings": {
+  "docs": [
+   ".md"
+  ],
+  "code": [
+   ".py",
+   ".rs",
+   ".ts"
+  ]
+ },
+ "skip": [
+  "archive/",
+  "vendor/",
+  "node_modules/"
+ ],
+ "windows": {
+  "docs": 8,
+  "code": 8,
+  "log": 8,
+  "random": 8
+ },
+ "repositories": {
+  "minds": "f536b77a413fad96ecfe8115d08bea4241146715",
+  "manifesto": "8d7ba630cb5badbfc889a7d614acad48a288bb1c"
+ }
+}

@@ -1,0 +1,85 @@
+{
+ "question": "Does the surprisal of real text fall with the length of context as I(N) = c + a*N^-alpha, which the dialogue's best-depth formula assumes, and is a controller that looks only at the neighbouring depth enough? One model (llama3.1:8b, Q4_K_M) reads the same 32 tokens of a window after 16, 32 ... 8192 tokens. Docs, code and commit messages come from five public repositories of s0fractal at the named commits; the model was released before they existed. Context length stands in for memory depth: this tests the assumed law and the climbing rule, not any fractal memory. Calibration used minds and manifesto only (q1-real-streams/calibration), and the thresholds were set from it.",
+ "design": {
+  "model": {
+   "name": "llama3.1:8b (ollama, Q4_K_M)",
+   "path": "~/.ollama/models/blobs/sha256-667b0c1932bc6ffc593ed1d03f895bf2dc8dc6df21db3042284a6f4416b06a29",
+   "sha256": "667b0c1932bc6ffc593ed1d03f895bf2dc8dc6df21db3042284a6f4416b06a29"
+  },
+  "corpora": [
+   "docs",
+   "code",
+   "log",
+   "random"
+  ],
+  "endings": {
+   "docs": [
+    ".md"
+   ],
+   "code": [
+    ".py",
+    ".rs",
+    ".ts"
+   ]
+  },
+  "skip": [
+   "archive/",
+   "vendor/",
+   "node_modules/"
+  ],
+  "windows": {
+   "docs": 16,
+   "code": 16,
+   "log": 16,
+   "random": 8
+  },
+  "repositories": {
+   "warrant": "bd67975c07edabe56e8ce81df43978bee80653d8",
+   "interdict-mesh": "19f5eaf04aa55c6d7a6424333cefbe514e5dbb28",
+   "sigma-glyph": "0eec3036805d01053541cf94fed1e37f6bebfdef",
+   "myc": "27310986adbc5e5aea0a820af316e1652ea16bf8",
+   "primitives": "adf3f488dddf1b683ffec129933ddb76cefd0ccc"
+  },
+  "engine": "llama-cpp-python 0.3.38, numpy 2.6.0, Metal, Apple M4 Pro",
+  "depths": [
+   16,
+   32,
+   64,
+   128,
+   256,
+   512,
+   1024,
+   2048,
+   4096,
+   8192
+  ],
+  "targets": 32,
+  "calibration": "Made with an earlier version of run.py that drew files from a fully tokenized list; only the drawing of files changed since, not the measurement."
+ },
+ "runner_path": "q1-real-streams/run.py",
+ "analysis_path": "q1-real-streams/analyze.py",
+ "seeds": "run.py's SEED is '<registration id>:<beacon randomness>'; each corpus draws its files and window starts from random.Random(int(sha256('<SEED>:<corpus>').hexdigest()[:16], 16)).",
+ "beacon": "drand quicknet (chain 52db9ba70e0cc0f6eaf7803dd07447a1f5477735fd3f661792ba94600c84e971): the first round dated at or after the earliest push GitHub shows (GET repos/s0fractal/memory-depth/activity) that holds the commit adding q1-real-streams/registration.lock.json.",
+ "hypotheses": [
+  {
+   "hypothesis": "H1",
+   "statement": "Memory pays more slowly than the dialogue assumed: alpha is below 1 on docs, code and the commit log (the dialogue's code takes 1.5). Calibration: 0.26, 0.32, 0.22. Expected: supported.",
+   "rule": "alpha of the least-squares fit on each corpus's mean curve; 95% percentile interval, 2000 draws of files (windows for the log). Supported when all three intervals lie below 1, contradicted when any lies above 1, else inconclusive. Inconclusive by rule if the control fails: on random letters the gain from 1024 to 8192 tokens must have an upper bound below 0.05 bits, and at most 25% of its windows may show such a loss."
+  },
+  {
+   "hypothesis": "H2",
+   "statement": "alpha is not one number for every text: some two corpora differ by more than 0.2. This is the bet made in conversation before any measurement, kept as it was although the calibration points against it (largest difference 0.10). Expected now: not supported.",
+   "rule": "Differences of alpha for the three pairs with 95% intervals. Supported when some interval lies wholly beyond 0.2 in size, contradicted when all three lie within (-0.2, 0.2), else inconclusive. Inconclusive by rule if the control fails: on random letters the gain from 1024 to 8192 tokens must have an upper bound below 0.05 bits, and at most 25% of its windows may show such a loss."
+  },
+  {
+   "hypothesis": "H3",
+   "statement": "On a corpus's mean curve climbing to the neighbouring depth is enough: at no price does it lose 0.5 bits per token against seeing all depths. Calibration: no loss on the means, upper bounds 0.57, 0.61, 1.29 with half the windows. Expected: supported or inconclusive.",
+   "rule": "Largest loss over prices p*N, p on 51 points from 10^-6 to 10^-1 bits per token of context, climbing from 16 while the next doubling lowers bits + price. Supported when all three 95% upper bounds are below 0.5, contradicted when any lower bound is above 0.5, else inconclusive. Inconclusive by rule if the control fails: on random letters the gain from 1024 to 8192 tokens must have an upper bound below 0.05 bits, and at most 25% of its windows may show such a loss."
+  },
+  {
+   "hypothesis": "H4",
+   "statement": "On a single text it is not enough: for more than 40% of windows there is a price at which climbing stops at least 0.25 bits per token short of the best depth, because the gain comes in steps. Calibration: 16 of 24. This speaks against the controller in src/lib.rs, written by the author of this prediction. Expected: supported.",
+   "rule": "Share of the 48 docs, code and log windows whose own curve (mean of 32 tokens) has a loss, as in H3, above 0.25; 95% bootstrap interval over windows. Supported when it lies above 0.4, contradicted when below, else inconclusive. Inconclusive by rule if the control fails: on random letters the gain from 1024 to 8192 tokens must have an upper bound below 0.05 bits, and at most 25% of its windows may show such a loss."
+  }
+ ]
+}
