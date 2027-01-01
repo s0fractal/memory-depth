@@ -11,7 +11,11 @@ fn cost() -> Vec<u32> {
         .collect()
 }
 fn cfg() -> Config {
-    Config { cost: cost(), window: 16, margin: 100, shift: 500, max_rest: 16 }
+    Config::measured(cost())
+}
+/// The controller before q2: one neighbour, short windows.
+fn before() -> Config {
+    Config { window: 16, shift: 500, max_rest: 16, reach: 1, ..cfg() }
 }
 struct Rng(u64);
 impl Rng {
@@ -58,7 +62,10 @@ fn waste(s: Stream, steps: usize, spread: f64, seed: u64, mut next: impl FnMut(f
     sum / steps as f64
 }
 fn new_one() -> impl FnMut(f64) -> usize {
-    let mut c = Controller::new(cfg()).unwrap();
+    new_with(cfg())
+}
+fn new_with(cfg: Config) -> impl FnMut(f64) -> usize {
+    let mut c = Controller::new(cfg).unwrap();
     move |bits| {
         c.step((bits * 1000.0).round() as u32);
         c.level()
@@ -69,7 +76,7 @@ fn old_one() -> impl FnMut(f64) -> usize {
     move |bits| c.step(bits, 1.0, 0.65, 0.5).active_levels
 }
 
-/// C1: left alone on a steady stream it lives at the best depth, visiting neighbours in at most 2 windows of 17.
+/// C1: left alone on a steady stream it lives at the best depth, leaving it only for trials.
 #[test]
 fn c1_it_settles_at_the_best_depth() {
     for s in [ROUTINE, NOVEL, RICH, NOISE] {
@@ -124,36 +131,63 @@ fn c4_it_follows_a_change() {
     }
 }
 
-/// C5: against the dialogue's first controller (the one that moves), on its own prices, which it is told exactly.
-/// Told the right alpha too, it wins on every stream that can be learnt. Given a stream with another alpha, or noise,
-/// it loses, and time does not help it. The README's table is these rows, and the test holds it to them.
+/// C5: against the dialogue's first controller (the one that moves), on its own prices, which it is told exactly, and
+/// against this controller before q2. The README's table is these rows, and the test holds it to them. Told the right
+/// alpha too, the dialogue's wins on every stream that can be learnt; given another alpha, or noise, it loses for good.
+/// On these smooth curves one look ahead is enough, so what q2 changed shows here only as its price.
 #[test]
 fn c5_against_the_dialogues_controller() {
-    let mean = |s: Stream, steps: usize, new: bool| {
-        (1..=20u64)
-            .map(|seed| {
-                let seed = seed * 7919;
-                if new { waste(s, steps, 0.2, seed, new_one()) } else { waste(s, steps, 0.2, seed, old_one()) }
-            })
-            .sum::<f64>()
-            / 20.0
+    let mean = |s: Stream, steps: usize, make: &dyn Fn() -> Box<dyn FnMut(f64) -> usize>| {
+        (1..=20u64).map(|seed| waste(s, steps, 0.2, seed * 7919, make())).sum::<f64>() / 20.0
     };
-    let mut row = vec![];
+    let readme = include_str!("../README.md");
+    let (mut missing, mut wrong) = (vec![], vec![]);
     for (name, s) in [("routine", ROUTINE), ("novel", NOVEL), ("rich", RICH), ("slow", SLOW), ("noise", NOISE)] {
         for steps in [100, 5_000] {
-            let (old, new) = (mean(s, steps, false), mean(s, steps, true));
-            row.push((name, steps, old, new));
+            let old = mean(s, steps, &|| Box::new(old_one()));
+            let was = mean(s, steps, &|| Box::new(new_with(before())));
+            let new = mean(s, steps, &|| Box::new(new_one()));
+            let line = format!("| `{name}` | {steps} | {old:.2} | {was:.2} | {new:.2} |");
+            if !readme.contains(&line) {
+                missing.push(line);
+            }
+            let holds = if name == "noise" || name == "slow" { steps == 100 || new < old / 2.0 } else { old < new };
+            if !holds {
+                wrong.push((name, steps));
+            }
         }
     }
-    let readme = include_str!("../README.md");
-    for (name, steps, old, new) in row {
-        let line = format!("| `{name}` | {steps} | {old:.2} | {new:.2} |");
-        assert!(readme.contains(&line), "README lacks: {line}");
-        if name == "noise" || name == "slow" {
-            assert!(new < old / 2.0);
-        } else {
-            assert!(old < new);
-        }
+    assert!(missing.is_empty() && wrong.is_empty(), "README lacks:\n{}\n{wrong:?}", missing.join("\n"));
+}
+
+/// Steps after a change until the controller is at the new best depth and has kept it (None: not within 20000).
+fn reaction(cfg: Config, was: Stream, now: Stream) -> Option<usize> {
+    let mut c = Controller::new(cfg).unwrap();
+    for _ in 0..30_000 {
+        c.step((was.bits(c.level()) * 1000.0) as u32);
+    }
+    let mut kept = false;
+    (0..20_000).find(|_| {
+        let d = c.step((now.bits(c.level()) * 1000.0) as u32);
+        kept |= d.is_some_and(|d| d.to == now.best() && d.kind != Kind::Try);
+        kept && c.level() == now.best()
+    })
+}
+
+/// C13: what calm costs. q2 measured steady streams only, so this is the other side: the controller notices a change
+/// later than before: about twice as late when the change is large, and only at a later trial, after up to 64 windows of
+/// rest, when what it sees at home moves by less than `shift`.
+#[test]
+fn c13_it_notices_changes_later() {
+    let mut rows = vec![];
+    let small = Stream { floor: 0.1, learnable: 1.9, alpha: 1.5 };
+    for (name, a, b) in [("large", ROUTINE, RICH), ("back", RICH, ROUTINE), ("small", ROUTINE, small)] {
+        rows.push((name, b.best(), reaction(before(), a, b), reaction(cfg(), a, b)));
+    }
+    for (name, _, was, now) in &rows {
+        let (was, now) = (was.unwrap(), now.unwrap());
+        assert!(was < 100, "{name}");
+        assert!(if *name == "large" { now < 200 } else { now > 10 * was && now < 6_000 }, "{name} {now}");
     }
 }
 
@@ -161,9 +195,9 @@ fn c5_against_the_dialogues_controller() {
 #[test]
 fn c6_replay_finds_every_edit() {
     let mut c = Controller::new(cfg()).unwrap();
-    let inputs: Vec<u32> = (0..600)
+    let inputs: Vec<u32> = (0..2_400)
         .map(|t| {
-            let i = if t < 300 { RICH.bits(c.level()) } else { 4.2 };
+            let i = if t < 1_200 { RICH.bits(c.level()) } else { 4.2 };
             let i = (i * 1000.0) as u32;
             c.step(i);
             i
@@ -203,8 +237,9 @@ fn c8_edges() {
     assert_eq!(no(Config { cost: vec![], ..cfg() }), Some(Refusal::NoDepths));
     assert_eq!(no(Config { window: 0, ..cfg() }), Some(Refusal::EmptyWindow));
     assert_eq!(no(Config { max_rest: 0, ..cfg() }), Some(Refusal::NoRest));
+    assert_eq!(no(Config { reach: 0, ..cfg() }), Some(Refusal::NoReach));
     assert_eq!(check(&Config { window: 0, ..cfg() }, &[], &[]), Verdict::Refused(Refusal::EmptyWindow));
-    let big = Config { cost: vec![u32::MAX; 3], window: 2, margin: u32::MAX, shift: u32::MAX, max_rest: u32::MAX };
+    let big = Config { cost: vec![u32::MAX; 3], window: 2, margin: u32::MAX, shift: u32::MAX, max_rest: u32::MAX, reach: 2 };
     assert!(replay(&big, &[u32::MAX; 500]).unwrap().iter().all(|d| d.kind != Kind::Keep));
     assert!(replay(&Config { cost: vec![5], ..cfg() }, &[9; 500]).unwrap().is_empty());
 }
@@ -215,7 +250,7 @@ fn c9_the_margin_is_exact() {
     let keeps = |saving: u32| {
         let c = Config { cost: vec![0, 0], ..cfg() };
         let mut c = Controller::new(c).unwrap();
-        (0..64).filter_map(|_| c.step(1_000 - saving * c.level() as u32)).any(|d| d.kind == Kind::Keep)
+        (0..256).filter_map(|_| c.step(1_000 - saving * c.level() as u32)).any(|d| d.kind == Kind::Keep)
     };
     assert!(!keeps(100) && keeps(101));
 }
@@ -230,4 +265,39 @@ fn c10_it_can_live_at_the_top() {
         top += usize::from(t >= 5_000 && c.level() == 3);
     }
     assert!(top > 4_600, "{top}");
+}
+
+/// A stream whose whole gain lies two levels down: 9 bits at depths 0 and 1, 1 bit from depth 2.
+fn cliff(level: usize) -> u32 {
+    if level < 2 { 9_000 } else { 1_000 }
+}
+
+/// C11: the defect q1 found. Looking one level ahead never crosses a flat stretch; looking two ahead does.
+#[test]
+fn c11_it_crosses_a_flat_stretch() {
+    let ends = |reach: u32, depths: usize| {
+        let mut c = Controller::new(Config { reach, cost: cost()[..depths].to_vec(), ..cfg() }).unwrap();
+        let mut kept = 0;
+        for _ in 0..3_000 {
+            if let Some(d) = c.step(cliff(c.level())) {
+                if d.kind == Kind::Keep {
+                    kept = d.to;
+                }
+            }
+        }
+        kept
+    };
+    assert_eq!((ends(1, 7), ends(2, 7)), (0, 2));
+    assert_eq!(ends(2, 3), 2); // also when the far side is the deepest level there is
+}
+
+/// C12: what a longer trial leaves behind is a full record: both levels tried, then the way back, and replay follows it.
+#[test]
+fn c12_a_failed_trial_goes_two_levels_and_returns() {
+    let inputs = vec![4_200; 4 * 64];
+    let d = replay(&cfg(), &inputs).unwrap();
+    let short: Vec<_> = d.iter().map(|d| (d.kind, d.from, d.to)).take(3).collect();
+    assert_eq!(short, [(Kind::Try, 0, 1), (Kind::Try, 1, 2), (Kind::Return, 2, 0)]);
+    assert!(d[0].away == 0 && d[1].away > 0 && d[2].away > d[1].away && d[1].home == d[0].home);
+    assert_eq!(check(&cfg(), &inputs, &d), Verdict::Follows);
 }

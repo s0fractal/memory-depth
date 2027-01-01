@@ -12,6 +12,10 @@
 //! compares the two totals, and stays where the total is smaller. On noise a deeper level removes nothing and costs
 //! more, so it is not kept: there is no noise detector because there is nothing left for it to detect.
 //!
+//! On real text the gain from depth comes in steps, so one neighbour is not always enough to see it: a trial may go on to
+//! the level after (`reach`). Trials are paid for, and a longer one only pays when windows are long enough to be quiet;
+//! both were measured before this was written (q2-two-ahead). [`Config::measured`] holds the settings that were.
+//!
 //! Everything is an integer. The same configuration and the same inputs give the same decisions on any machine, so a
 //! decision is checked by running it again ([`check`]), not by trusting a hash of numbers its author chose.
 //!
@@ -32,6 +36,15 @@ pub struct Config {
     pub shift: u32,
     /// The longest rest between trials, in windows. A trial that fails doubles the rest up to this.
     pub max_rest: u32,
+    /// How many levels deeper one trial may look before it gives up. Going shallower always looks one level away.
+    pub reach: u32,
+}
+
+impl Config {
+    /// The settings measured in q2-two-ahead ("calm", looking two ahead).
+    pub fn measured(cost: Vec<u32>) -> Self {
+        Self { cost, window: 64, margin: 100, shift: 2000, max_rest: 64, reach: 2 }
+    }
 }
 
 #[derive(Debug, Clone, Copy, PartialEq, Eq)]
@@ -39,15 +52,16 @@ pub enum Refusal {
     NoDepths,
     EmptyWindow,
     NoRest,
+    NoReach,
 }
 
 #[derive(Debug, Clone, Copy, PartialEq, Eq)]
 pub enum Kind {
-    /// Went to a neighbouring depth to measure it.
+    /// Went one level on to measure it: from home, or from a trial that has not paid yet.
     Try,
-    /// The neighbour was cheaper: stayed there.
+    /// The depth tried was cheaper than home: stayed there.
     Keep,
-    /// The neighbour was not cheaper: went back.
+    /// Nothing tried was cheaper: went back.
     Return,
 }
 
@@ -61,14 +75,14 @@ pub struct Decision {
     pub to: usize,
     /// Total at the depth the trial started from.
     pub home: u64,
-    /// Total at the neighbour; zero for `Try`, which has not measured it yet.
+    /// Total at the depth just tried; zero for a `Try` from home, which has tried none yet.
     pub away: u64,
 }
 
 #[derive(Debug, Clone, Copy)]
 enum Phase {
     Home,
-    Away { from: usize, home: u64 },
+    Away { from: usize, home: u64, looked: u32 },
 }
 
 #[derive(Debug, Clone)]
@@ -95,6 +109,9 @@ impl Controller {
         }
         if cfg.max_rest == 0 {
             return Err(Refusal::NoRest);
+        }
+        if cfg.reach == 0 {
+            return Err(Refusal::NoReach);
         }
         Ok(Self {
             cfg,
@@ -132,10 +149,16 @@ impl Controller {
         let margin = u64::from(self.cfg.margin) * u64::from(self.cfg.window);
         match self.phase {
             Phase::Home => self.at_home(at, total),
-            Phase::Away { from, home } => {
+            Phase::Away { from, home, looked } => {
                 let to = self.level;
+                let pays = total.saturating_add(margin) < home;
+                if !pays && self.deeper && looked < self.cfg.reach && to + 1 < self.cfg.cost.len() {
+                    self.level = to + 1;
+                    self.phase = Phase::Away { from, home, looked: looked + 1 };
+                    return Some(Decision { at, kind: Kind::Try, from: to, to: to + 1, home, away: total });
+                }
                 self.phase = Phase::Home;
-                if total.saturating_add(margin) < home {
+                if pays {
                     self.rest = 0;
                     self.next_rest = 1;
                     Some(Decision { at, kind: Kind::Keep, from, to, home, away: total })
@@ -173,7 +196,7 @@ impl Controller {
         }
         let to = if self.deeper { from + 1 } else { from - 1 };
         self.level = to;
-        self.phase = Phase::Away { from, home: total };
+        self.phase = Phase::Away { from, home: total, looked: 1 };
         Some(Decision { at, kind: Kind::Try, from, to, home: total, away: 0 })
     }
 }
