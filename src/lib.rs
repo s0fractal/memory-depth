@@ -42,6 +42,7 @@ pub struct Config {
 
 impl Config {
     /// The settings measured in q2-two-ahead ("calm", looking two ahead).
+    /// They pay on steady streams of several thousand steps; on shorter ones a window of 16 loses less.
     pub fn measured(cost: Vec<u32>) -> Self {
         Self { cost, window: 64, margin: 100, shift: 2000, max_rest: 64, reach: 2 }
     }
