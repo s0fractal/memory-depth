@@ -1,0 +1,70 @@
+{
+ "model": {
+  "name": "llama3.1:8b (ollama, Q4_K_M)",
+  "path": "~/.ollama/models/blobs/sha256-667b0c1932bc6ffc593ed1d03f895bf2dc8dc6df21db3042284a6f4416b06a29",
+  "sha256": "667b0c1932bc6ffc593ed1d03f895bf2dc8dc6df21db3042284a6f4416b06a29"
+ },
+ "sources": [
+  {
+   "name": "time-lab",
+   "root": "~/Projects/time-lab",
+   "commit": "a0bbe7c1ec6894c31dbe7a003bc89dd5bb097393",
+   "endings": [
+    ".md",
+    ".py"
+   ],
+   "skip": [
+    "/target/",
+    "/vendor/",
+    "/node_modules/"
+   ],
+   "sha256": "4fba9c4aa70e5b74dd511e2d44ac1d648d9b0dac4ed711ec6b236bb6f13b4d56",
+   "windows": 5
+  },
+  {
+   "name": "creusot",
+   "root": "~/Projects/creusot",
+   "commit": "cc8b768faec7473a6036f7b958b9e7ab32ec3e6b",
+   "endings": [
+    ".rs",
+    ".md"
+   ],
+   "skip": [
+    "/target/",
+    "/vendor/",
+    "/node_modules/"
+   ],
+   "sha256": "a1d55d2a1621dce86be0fd75e5fb9d4b0e227efa5c048a027c59f48536ee401d",
+   "windows": 5
+  },
+  {
+   "name": "python-3.15.3-stdlib",
+   "root": "/opt/homebrew/Cellar/python@3.15/3.15.3/Frameworks/Python.framework/Versions/3.15/lib/python3.15",
+   "endings": [
+    ".py"
+   ],
+   "skip": [
+    "/test/",
+    "/site-packages/",
+    "/__pycache__/",
+    "/idlelib/",
+    "/config-",
+    "/_sysconfigdata",
+    "/sitecustomize"
+   ],
+   "sha256": "cd22b05558981712fd7fe0d6b7b260e678851fe7d2c021f9b4825fff77239931",
+   "windows": 5
+  },
+  {
+   "name": "regex-automata-0.4.18",
+   "root": "~/.cargo/registry/src/index.crates.io-1949cf8c6b5b557f/regex-automata-0.4.18",
+   "endings": [
+    ".rs",
+    ".md"
+   ],
+   "skip": [],
+   "sha256": "e5c2c396b8fadc772d321d03a6c15239101168a2fbc307cd1afb4abf58ca5d2a",
+   "windows": 5
+  }
+ ]
+}

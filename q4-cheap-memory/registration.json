@@ -1,0 +1,86 @@
+{
+ "question": "Can a short summary and a few retrieved pieces, about 1024 tokens in all, stand in for 8192 raw tokens of context? Seven contexts are built from the same 8192 tokens and compared on the 64 tokens that follow. The newest 512 tokens are always kept; the other 512 are older raw text, pieces found by the words of the newest 128 tokens (BM25, each with the piece after it), pieces drawn at random, a summary of at most 256 tokens written by the same model, or summary and pieces half and half.",
+ "design": {
+  "model": {
+   "name": "llama3.1:8b (ollama, Q4_K_M)",
+   "path": "~/.ollama/models/blobs/sha256-667b0c1932bc6ffc593ed1d03f895bf2dc8dc6df21db3042284a6f4416b06a29",
+   "sha256": "667b0c1932bc6ffc593ed1d03f895bf2dc8dc6df21db3042284a6f4416b06a29"
+  },
+  "sources": [
+   {
+    "name": "git-doc-2.98.0",
+    "root": "/opt/homebrew/Cellar/git/2.98.0/share/doc/git-doc",
+    "endings": [
+     ".adoc"
+    ],
+    "skip": [],
+    "sha256": "73d5937a2d14123dc955be43e53312c9568741bf109d6d879c872799a156b7e2",
+    "windows": 16
+   },
+   {
+    "name": "minds",
+    "root": "~/Projects/minds",
+    "commit": "46227d6d76be28a8bbc64cf2da70ae0a7a289c53",
+    "endings": [
+     ".md",
+     ".py",
+     ".lean"
+    ],
+    "skip": [],
+    "sha256": "caca6830060cd54f704c148d6be1525bcdb877517d119c1db9abe3e52265d2e6",
+    "windows": 16
+   },
+   {
+    "name": "tokio-1.55.0",
+    "root": "~/.cargo/registry/src/index.crates.io-1949cf8c6b5b557f/tokio-1.55.0",
+    "endings": [
+     ".rs",
+     ".md"
+    ],
+    "skip": [],
+    "sha256": "ed7bd15038e7de0c0b3b8fd6e4dfd05f0dfde1d11d10892d8fe01433af24b233",
+    "windows": 16
+   },
+   {
+    "name": "syn-3.0.15",
+    "root": "~/.cargo/registry/src/index.crates.io-1949cf8c6b5b557f/syn-3.0.15",
+    "endings": [
+     ".rs",
+     ".md"
+    ],
+    "skip": [],
+    "sha256": "ac452bd8e5f9f6bda18f6873a1cabc87075c88d186401c29cfd0dc298a6e32eb",
+    "windows": 16
+   }
+  ],
+  "targets": 64,
+  "calibration": "q4-cheap-memory/calibration: 20 windows of q3's sources. The thresholds and expectations were chosen on them, and they turned the expectation: before them the author hoped the cheap memory would do. Retrieval and prompt were written once and not tuned.",
+  "limits": "Measured is how well the next 64 tokens of a file are predicted, not whether an agent answers a question or finishes a task, where one remembered fact may decide. One model, one plain word-matching retrieval, one prompt: better retrieval or a better summary is not refuted by this. Separators between pieces come on top of the budget, about 20 tokens. git's documentation and both crates were probably seen in training; minds supplied calibration windows to q1."
+ },
+ "runner_path": "q4-cheap-memory/run.py",
+ "analysis_path": "q4-cheap-memory/analyze.py",
+ "seeds": "run.py's SEED is '<registration id>:<beacon randomness>'; each source draws from random.Random(int(sha256('<SEED>:<source>').hexdigest()[:16], 16)).",
+ "beacon": "drand quicknet (chain 52db9ba70e0cc0f6eaf7803dd07447a1f5477735fd3f661792ba94600c84e971): the first round dated at or after the earliest push GitHub shows (GET repos/s0fractal/memory-depth/activity) that holds the commit adding q4-cheap-memory/registration.lock.json.",
+ "hypotheses": [
+  {
+   "hypothesis": "H1",
+   "statement": "They cannot: summary and pieces lose more than 0.1 bits per token against the raw 8192. Calibration: 0.26, standard error 0.06. Expected: supported.",
+   "rule": "Mean bits per token over the same 64 tokens, 64 windows, 16 from each source; 95% percentile interval, 20000 draws of windows within each source. Summary and pieces minus raw 8192. Supported when the interval lies above 0.1, contradicted when below, else inconclusive. Inconclusive by rule unless 8192 raw tokens beat 512 by more than 0.1 bits on average, since then there is nothing far away worth keeping."
+  },
+  {
+   "hypothesis": "H2",
+   "statement": "Looking for the right pieces is hardly better than simply keeping more of the newest text: at the same budget the pieces gain less than 0.05 bits over the newest 1024 tokens. Calibration: pieces worse by 0.01, standard error 0.04. Expected: supported.",
+   "rule": "Mean bits per token over the same 64 tokens, 64 windows, 16 from each source; 95% percentile interval, 20000 draws of windows within each source. Pieces minus newest 1024. Supported when the interval lies above -0.05, contradicted when below, else inconclusive. Inconclusive by rule unless 8192 raw tokens beat 512 by more than 0.1 bits on average, since then there is nothing far away worth keeping."
+  },
+  {
+   "hypothesis": "H3",
+   "statement": "The summary adds next to nothing: less than 0.03 bits over the newest 512 tokens alone. Calibration: worse by 0.01, standard error 0.01. Expected: supported.",
+   "rule": "Mean bits per token over the same 64 tokens, 64 windows, 16 from each source; 95% percentile interval, 20000 draws of windows within each source. Summary minus newest 512. Supported when the interval lies above -0.03, contradicted when below, else inconclusive. Inconclusive by rule unless 8192 raw tokens beat 512 by more than 0.1 bits on average, since then there is nothing far away worth keeping."
+  },
+  {
+   "hypothesis": "H4",
+   "statement": "The search does find something: pieces beat pieces drawn at random. Calibration: by 0.03, standard error 0.025. Expected: supported, the least certain of the four. Without it H2 says only that this search is poor.",
+   "rule": "Mean bits per token over the same 64 tokens, 64 windows, 16 from each source; 95% percentile interval, 20000 draws of windows within each source. Pieces minus random pieces. Supported when the interval lies below 0, contradicted when above, else inconclusive. Inconclusive by rule unless 8192 raw tokens beat 512 by more than 0.1 bits on average, since then there is nothing far away worth keeping."
+  }
+ ]
+}

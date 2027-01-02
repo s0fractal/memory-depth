@@ -1,0 +1,13 @@
+{
+ "registration": "5c06b0a311f578279d58612270dc95cc12fcea5c93367243c4ba91c0c0fbb70c",
+ "runner": "603ae573c1480878e383654520ac824bb50ac238682077efe4ba45c9855cfeef",
+ "analysis": "69fc8c9e81e8b71d1e489e7120bc8b16b73e6e6eb35ef0b2d80d7ecaa3d9aeaf",
+ "runner_path": "q4-cheap-memory/run.py",
+ "analysis_path": "q4-cheap-memory/analyze.py",
+ "predictions": {
+  "H1": "4e88e900dace854a070fc410c7b69d1a9a918b86808581ec47f6518eb080562c",
+  "H2": "dc4b397621c14ee03faa57c1ccf53dc2ddaba4ebef3b0fae6ad89398a25c7b6b",
+  "H3": "ace6dacb5944a7233d6d482c4c14d08e98e5c32b585b7fffc4dacc36e6422275",
+  "H4": "1744d6835cd7129418454a98ec5d5563f58a7b7172ae3ab1e3f48ca71e0660ea"
+ }
+}
